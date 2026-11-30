@@ -257,6 +257,15 @@ service AdminService {
   // One page of survey answers that carry typed text (open questions and the
   // detail of "Other"), newest first, for the admin survey page.
   rpc ListAdminSurveyTextAnswers(ListAdminSurveyTextAnswersRequest) returns (ListAdminSurveyTextAnswersResponse);
+  // Photo reset: every profile photo is replaced by one default avatar and
+  // the user is shown a one-time notice in the app.
+  rpc ResetProfilePhotos(ResetProfilePhotosRequest) returns (ResetProfilePhotosResponse);
+  // Resets of one account, newest first, for the admin user page.
+  rpc ListProfilePhotoResets(ListProfilePhotoResetsRequest) returns (ListProfilePhotoResetsResponse);
+  // The reset the user has not acknowledged yet, if any.
+  rpc GetPhotoResetNotice(GetPhotoResetNoticeRequest) returns (GetPhotoResetNoticeResponse);
+  // Marks every pending reset notice of the account as seen.
+  rpc AcknowledgePhotoResetNotice(AcknowledgePhotoResetNoticeRequest) returns (AcknowledgePhotoResetNoticeResponse);
 }
 
 message GetAllUsersRequest {
@@ -1792,4 +1801,56 @@ message AdminUserDemographics {
 message ListAdminUserDemographicsResponse {
   repeated AdminUserDemographics users = 1;
   string next_after_account_id = 2;
+}
+
+// One photo reset. Times are RFC3339 UTC.
+message ProfilePhotoReset {
+  string id = 1;
+  string account_id = 2;
+  string reason = 3;
+  string note = 4;
+  // "admin" for the reset button.
+  string source = 5;
+  string reset_by = 6;
+  string reset_at = 7;
+  string new_avatar_url = 8;
+  int32 removed_count = 9;
+  string acknowledged_at = 10;
+}
+
+message ResetProfilePhotosRequest {
+  string account_id = 1;
+  // Reason code, same set as account suspensions.
+  string reason = 2;
+  string note = 3;
+  string reset_by = 4;
+}
+
+message ResetProfilePhotosResponse {
+  ProfilePhotoReset photo_reset = 1;
+}
+
+message ListProfilePhotoResetsRequest {
+  string account_id = 1;
+}
+
+message ListProfilePhotoResetsResponse {
+  repeated ProfilePhotoReset resets = 1;
+}
+
+message GetPhotoResetNoticeRequest {
+  string account_id = 1;
+}
+
+// photo_reset is unset when nothing is pending.
+message GetPhotoResetNoticeResponse {
+  ProfilePhotoReset photo_reset = 1;
+}
+
+message AcknowledgePhotoResetNoticeRequest {
+  string account_id = 1;
+}
+
+message AcknowledgePhotoResetNoticeResponse {
+  int32 acknowledged = 1;
 }
