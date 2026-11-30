@@ -257,6 +257,17 @@ service AdminService {
   // One page of survey answers that carry typed text (open questions and the
   // detail of "Other"), newest first, for the admin survey page.
   rpc ListAdminSurveyTextAnswers(ListAdminSurveyTextAnswersRequest) returns (ListAdminSurveyTextAnswersResponse);
+  // Photo moderation. Current profile photos (avatar and gallery) of real
+  // members that have not been scanned yet, so a scan only ever checks new
+  // uploads.
+  rpc ListUnscannedProfilePhotos(ListUnscannedProfilePhotosRequest) returns (ListUnscannedProfilePhotosResponse);
+  // Stores scan results; flagged photos wait for an admin decision.
+  rpc SaveProfilePhotoScans(SaveProfilePhotoScansRequest) returns (SaveProfilePhotoScansResponse);
+  // One page of scanned photos in a review status, highest confidence first.
+  rpc ListFlaggedProfilePhotos(ListFlaggedProfilePhotosRequest) returns (ListFlaggedProfilePhotosResponse);
+  // Approves a flagged photo (kept, never flagged again) or removes it from
+  // the owner's profile without telling them.
+  rpc ReviewFlaggedProfilePhoto(ReviewFlaggedProfilePhotoRequest) returns (ReviewFlaggedProfilePhotoResponse);
 }
 
 message GetAllUsersRequest {
@@ -1792,4 +1803,102 @@ message AdminUserDemographics {
 message ListAdminUserDemographicsResponse {
   repeated AdminUserDemographics users = 1;
   string next_after_account_id = 2;
+}
+
+// ===== Photo moderation =====
+
+// photo_key is the object key in the media bucket (for example
+// "<account-id>/<hash>.jpg"); used_as lists where the photo is in use now:
+// "avatar" and/or "gallery:<position>".
+message UnscannedProfilePhoto {
+  string account_id = 1;
+  string photo_key = 2;
+  repeated string used_as = 3;
+}
+
+message ListUnscannedProfilePhotosRequest {
+  int32 limit = 1; // default 200, max 1000
+}
+
+// remaining counts every unscanned photo, this page included.
+message ListUnscannedProfilePhotosResponse {
+  repeated UnscannedProfilePhoto photos = 1;
+  int64 remaining = 2;
+}
+
+message PhotoModerationLabel {
+  string name = 1;
+  string parent_name = 2;
+  double confidence = 3;
+}
+
+// flagged sends the photo to admin review; a non-empty error records a photo
+// that could not be scanned (missing object, unsupported format), which is not
+// retried.
+message ProfilePhotoScan {
+  string account_id = 1;
+  string photo_key = 2;
+  repeated PhotoModerationLabel labels = 3;
+  double max_confidence = 4;
+  bool flagged = 5;
+  string error = 6;
+}
+
+message SaveProfilePhotoScansRequest {
+  repeated ProfilePhotoScan scans = 1;
+}
+
+message SaveProfilePhotoScansResponse {
+  int32 saved = 1;
+  int32 flagged = 2;
+}
+
+// status: pending (flagged, waiting for review), approved, removed, clean,
+// error.
+message FlaggedProfilePhoto {
+  string account_id = 1;
+  string username = 2;
+  string photo_key = 3;
+  repeated PhotoModerationLabel labels = 4;
+  double max_confidence = 5;
+  string status = 6;
+  repeated string used_as = 7; // where the photo is in use now, empty once gone
+  google.protobuf.Timestamp scanned_at = 8;
+  string reviewed_by = 9;
+  google.protobuf.Timestamp reviewed_at = 10;
+}
+
+message PhotoModerationCounts {
+  int64 pending = 1;
+  int64 approved = 2;
+  int64 removed = 3;
+  int64 clean = 4;
+  int64 errors = 5;
+  int64 unscanned = 6;
+}
+
+message ListFlaggedProfilePhotosRequest {
+  string status = 1; // default "pending"
+  string cursor = 2;
+  int32 limit = 3; // default 50, max 200
+}
+
+// next_cursor is "" on the last page.
+message ListFlaggedProfilePhotosResponse {
+  repeated FlaggedProfilePhoto photos = 1;
+  string next_cursor = 2;
+  PhotoModerationCounts counts = 3;
+}
+
+// action: "approve" or "remove". Removing takes the photo out of the gallery
+// and, when it was the avatar, moves the next photo up or seeds a default
+// avatar; the owner is not notified.
+message ReviewFlaggedProfilePhotoRequest {
+  string photo_key = 1;
+  string action = 2;
+  string reviewed_by = 3;
+}
+
+message ReviewFlaggedProfilePhotoResponse {
+  FlaggedProfilePhoto photo = 1;
 }
