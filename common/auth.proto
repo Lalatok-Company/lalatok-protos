@@ -51,6 +51,13 @@ service AuthService {
     rpc ListAccountIdsByProvider (ListAccountIdsByProviderRequest) returns (ListAccountIdsByProviderResponse);
     // Account ids whose phone number contains the typed digits, for the admin users search
     rpc ListAccountIdsByPhone (ListAccountIdsByPhoneRequest) returns (ListAccountIdsByPhoneResponse);
+    // Admin account suspension. A suspended account cannot log in, refresh or
+    // call the API until the suspension ends or is lifted.
+    rpc SuspendAccount (SuspendAccountRequest) returns (SuspendAccountResponse);
+    rpc LiftAccountSuspension (LiftAccountSuspensionRequest) returns (LiftAccountSuspensionResponse);
+    // Active suspensions of the given accounts; accounts not suspended are left out.
+    rpc GetAccountSuspensions (GetAccountSuspensionsRequest) returns (GetAccountSuspensionsResponse);
+    rpc ListAccountSuspensions (ListAccountSuspensionsRequest) returns (ListAccountSuspensionsResponse);
 }
 
 // Login request and response
@@ -379,4 +386,70 @@ message ListAccountIdsByPhoneRequest {
 // The id list is capped at 1000.
 message ListAccountIdsByPhoneResponse {
     repeated string account_ids = 1;
+}
+
+// One suspension. Times are RFC3339 UTC. An empty suspended_until means
+// permanent.
+message AccountSuspension {
+    string id = 1;
+    string account_id = 2;
+    // Reason code shown to the user: nudity_or_sexual_content,
+    // harassment_or_hate, spam_or_scam, fake_profile, underage, other.
+    string reason = 3;
+    // Optional text from the admin, shown to the user.
+    string message = 4;
+    // Internal admin note, never sent to the app.
+    string note = 5;
+    string suspended_at = 6;
+    string suspended_until = 7;
+    string suspended_by = 8;
+    string lifted_at = 9;
+    string lifted_by = 10;
+}
+
+// suspended_until empty = permanent. A new suspension replaces the active one.
+message SuspendAccountRequest {
+    string account_id = 1;
+    string reason = 2;
+    string message = 3;
+    string note = 4;
+    string suspended_until = 5;
+    string suspended_by = 6;
+}
+
+message SuspendAccountResponse {
+    AccountSuspension suspension = 1;
+}
+
+message LiftAccountSuspensionRequest {
+    string account_id = 1;
+    string lifted_by = 2;
+}
+
+// lifted is false when the account had no active suspension.
+message LiftAccountSuspensionResponse {
+    bool lifted = 1;
+    AccountSuspension suspension = 2;
+}
+
+message GetAccountSuspensionsRequest {
+    repeated string account_ids = 1;
+}
+
+message GetAccountSuspensionsResponse {
+    repeated AccountSuspension suspensions = 1;
+}
+
+// active_only true lists suspensions in force now; false lists the whole
+// history. account_id narrows to one account. Newest first.
+message ListAccountSuspensionsRequest {
+    bool active_only = 1;
+    string account_id = 2;
+    int32 page = 3;
+    int32 limit = 4;
+}
+
+message ListAccountSuspensionsResponse {
+    repeated AccountSuspension suspensions = 1;
+    int64 total = 2;
 }
