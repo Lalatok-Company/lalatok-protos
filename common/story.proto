@@ -1,0 +1,236 @@
+syntax = "proto3";
+
+package story;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "storypb/";
+
+service StoryService {
+  // Core lifecycle
+  rpc CreateStory(CreateStoryRequest) returns (CreateStoryResponse);
+  rpc MarkStoryMediaResult(MarkStoryMediaResultRequest) returns (MarkStoryMediaResultResponse);
+  rpc GetStoryByID(GetStoryByIDRequest) returns (GetStoryByIDResponse);
+  rpc DeleteStory(DeleteStoryRequest) returns (DeleteStoryResponse);
+
+  // Feed, Map/Explore flags & viewing
+  rpc GetStoryFeed(GetStoryFeedRequest) returns (GetStoryFeedResponse);
+  rpc GetActiveStoryFlagsByAccountIDs(GetActiveStoryFlagsByAccountIDsRequest) returns (GetActiveStoryFlagsByAccountIDsResponse);
+  rpc GetUserActiveStories(GetUserActiveStoriesRequest) returns (GetUserActiveStoriesResponse);
+
+  // Views & emoji reactions
+  rpc MarkStoryViewed(MarkStoryViewedRequest) returns (MarkStoryViewedResponse);
+  rpc GetStoryViewers(GetStoryViewersRequest) returns (GetStoryViewersResponse);
+  rpc ReactToStory(ReactToStoryRequest) returns (ReactToStoryResponse);
+
+  // 24h per-story auto-deletion cleanup
+  rpc ClaimExpiredStories(ClaimExpiredStoriesRequest) returns (ClaimExpiredStoriesResponse);
+  rpc PurgeExpiredStories(PurgeExpiredStoriesRequest) returns (PurgeExpiredStoriesResponse);
+
+  // Admin moderation
+  rpc AdminListStories(AdminListStoriesRequest) returns (AdminListStoriesResponse);
+  rpc AdminRemoveStory(AdminRemoveStoryRequest) returns (AdminRemoveStoryResponse);
+}
+
+message Story {
+  string id = 1;
+  string account_id = 2;
+  string media_type = 3; // "image" | "video"
+  string media_object_key = 4;
+  string thumbnail_object_key = 5;
+  string media_url = 6;
+  string thumbnail_url = 7;
+  int32 duration_sec = 8;
+  string overlays_json = 9; // JSON array of text/emoji overlays
+  string status = 10;       // "processing" | "ready" | "failed"
+  string error_code = 11;
+  int32 view_count = 12;
+  bool is_viewed = 13;
+  string my_reaction = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp expires_at = 16;
+  google.protobuf.Timestamp removed_by_admin_at = 17;
+  string removed_reason = 18;
+}
+
+message CreateStoryRequest {
+  string account_id = 1;
+  string media_type = 2; // "image" | "video"
+  string media_object_key = 3;
+  string thumbnail_object_key = 4;
+  string media_url = 5;
+  string thumbnail_url = 6;
+  int32 duration_sec = 7;
+  string overlays_json = 8;
+  string status = 9; // "ready" for image, "processing" for video
+}
+
+message CreateStoryResponse {
+  Story story = 1;
+}
+
+message MarkStoryMediaResultRequest {
+  string story_id = 1;
+  string status = 2; // "ready" | "failed"
+  string media_object_key = 3;
+  string thumbnail_object_key = 4;
+  string media_url = 5;
+  string thumbnail_url = 6;
+  int32 duration_sec = 7;
+  string error_code = 8;
+}
+
+message MarkStoryMediaResultResponse {
+  Story story = 1;
+}
+
+message GetStoryByIDRequest {
+  string story_id = 1;
+  string viewer_id = 2;
+}
+
+message GetStoryByIDResponse {
+  Story story = 1;
+}
+
+message DeleteStoryRequest {
+  string story_id = 1;
+  string account_id = 2;
+}
+
+message DeleteStoryResponse {
+  bool deleted = 1;
+  repeated string object_keys = 2;
+}
+
+message StoryFeedGroup {
+  string account_id = 1;
+  bool has_unseen = 2;
+  int32 story_count = 3;
+  google.protobuf.Timestamp latest_created_at = 4;
+  string latest_thumbnail_url = 5;
+  string latest_media_url = 6;
+  string latest_media_type = 7;
+  repeated Story stories = 8;
+}
+
+message GetStoryFeedRequest {
+  string viewer_id = 1;
+  repeated string excluded_account_ids = 2; // blocked or suspended accounts
+  int32 limit = 3;
+}
+
+message GetStoryFeedResponse {
+  StoryFeedGroup my_story = 1;
+  repeated StoryFeedGroup groups = 2;
+}
+
+message ActiveStoryFlag {
+  bool has_active_story = 1;
+  bool has_unseen_story = 2;
+  int32 active_count = 3;
+  google.protobuf.Timestamp latest_created_at = 4;
+}
+
+message GetActiveStoryFlagsByAccountIDsRequest {
+  string viewer_id = 1;
+  repeated string account_ids = 2;
+}
+
+message GetActiveStoryFlagsByAccountIDsResponse {
+  map<string, ActiveStoryFlag> flags = 1;
+}
+
+message GetUserActiveStoriesRequest {
+  string viewer_id = 1;
+  string target_account_id = 2;
+}
+
+message GetUserActiveStoriesResponse {
+  repeated Story stories = 1;
+}
+
+message MarkStoryViewedRequest {
+  string story_id = 1;
+  string viewer_id = 2;
+}
+
+message MarkStoryViewedResponse {
+  bool newly_viewed = 1;
+  int32 view_count = 2;
+}
+
+message StoryViewer {
+  string viewer_id = 1;
+  google.protobuf.Timestamp viewed_at = 2;
+  string reaction_emoji = 3;
+}
+
+message GetStoryViewersRequest {
+  string story_id = 1;
+  string owner_id = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GetStoryViewersResponse {
+  repeated StoryViewer viewers = 1;
+  int32 total = 2;
+}
+
+message ReactToStoryRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string emoji = 3; // empty string clears the reaction
+}
+
+message ReactToStoryResponse {
+  bool success = 1;
+  string emoji = 2;
+}
+
+message ExpiredStoryItem {
+  string story_id = 1;
+  string account_id = 2;
+  repeated string object_keys = 3;
+}
+
+message ClaimExpiredStoriesRequest {
+  int32 limit = 1;
+}
+
+message ClaimExpiredStoriesResponse {
+  repeated ExpiredStoryItem items = 1;
+}
+
+message PurgeExpiredStoriesRequest {
+  repeated string story_ids = 1;
+}
+
+message PurgeExpiredStoriesResponse {
+  int32 deleted_count = 1;
+}
+
+message AdminListStoriesRequest {
+  string account_id = 1;
+  string status = 2;
+  bool include_expired = 3;
+  int32 page = 4;
+  int32 limit = 5;
+}
+
+message AdminListStoriesResponse {
+  repeated Story stories = 1;
+  int32 total = 2;
+}
+
+message AdminRemoveStoryRequest {
+  string story_id = 1;
+  string reason = 2;
+}
+
+message AdminRemoveStoryResponse {
+  bool removed = 1;
+  string account_id = 2;
+  repeated string object_keys = 3;
+}
