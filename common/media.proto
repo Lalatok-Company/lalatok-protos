@@ -22,6 +22,7 @@ service MediaService {
   rpc FinalizeStoryImage(FinalizeStoryImageRequest) returns (FinalizeStoryImageResponse) {}
   rpc ProcessStoryVideo(ProcessStoryVideoRequest) returns (ProcessStoryVideoResponse) {}
   rpc EnqueueStoryVideo(EnqueueStoryVideoRequest) returns (EnqueueStoryVideoResponse) {}
+  rpc GetStoryReadURLs(GetStoryReadURLsRequest) returns (GetStoryReadURLsResponse) {}
   rpc DeleteStoryObjects(DeleteStoryObjectsRequest) returns (DeleteStoryObjectsResponse) {}
 }
 
@@ -213,6 +214,15 @@ message EnqueueStoryVideoRequest {
 message EnqueueStoryVideoResponse {
   bool accepted = 1;
   int32 queue_depth = 2;
+}
+
+message GetStoryReadURLsRequest {
+  repeated string object_keys = 1;
+  int32 ttl_seconds = 2; // optional; defaults to MediaService configured TTL
+}
+
+message GetStoryReadURLsResponse {
+  map<string, string> urls = 1; // object_key -> short-lived presigned GET URL
 }
 
 message DeleteStoryObjectsRequest {

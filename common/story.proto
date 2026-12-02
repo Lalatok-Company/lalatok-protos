@@ -8,6 +8,7 @@ option go_package = "storypb/";
 
 service StoryService {
   // Core lifecycle
+  rpc CheckStoryQuota(CheckStoryQuotaRequest) returns (CheckStoryQuotaResponse);
   rpc CreateStory(CreateStoryRequest) returns (CreateStoryResponse);
   rpc MarkStoryMediaResult(MarkStoryMediaResultRequest) returns (MarkStoryMediaResultResponse);
   rpc GetStoryByID(GetStoryByIDRequest) returns (GetStoryByIDResponse);
@@ -52,6 +53,17 @@ message Story {
   google.protobuf.Timestamp removed_by_admin_at = 17;
   string removed_reason = 18;
   string media_cleanup_status = 19; // "" | "pending" | "cleaned"
+}
+
+message CheckStoryQuotaRequest {
+  string account_id = 1;
+}
+
+message CheckStoryQuotaResponse {
+  bool allowed = 1;
+  int32 used = 2;
+  int32 limit = 3;
+  int32 window_hours = 4;
 }
 
 message CreateStoryRequest {
