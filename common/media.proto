@@ -16,11 +16,12 @@ service MediaService {
   // Daily count of abandoned uploads (still draft 24 hours after creation), for the admin dashboard
   rpc GetDraftUploadStats(GetDraftUploadStatsRequest) returns (GetDraftUploadStatsResponse) {}
 
-  // Story media (Cloudflare R2 + backend FFmpeg 720p video compression & 15s/size guard)
+  // Story media (AWS S3 for images/thumbnails, Cloudflare R2 for videos + FFmpeg 720p transcoding)
   rpc GetStoryUploadURL(GetStoryUploadURLRequest) returns (GetStoryUploadURLResponse) {}
   rpc ValidateStoryUpload(ValidateStoryUploadRequest) returns (ValidateStoryUploadResponse) {}
   rpc FinalizeStoryImage(FinalizeStoryImageRequest) returns (FinalizeStoryImageResponse) {}
   rpc ProcessStoryVideo(ProcessStoryVideoRequest) returns (ProcessStoryVideoResponse) {}
+  rpc EnqueueStoryVideo(EnqueueStoryVideoRequest) returns (EnqueueStoryVideoResponse) {}
   rpc DeleteStoryObjects(DeleteStoryObjectsRequest) returns (DeleteStoryObjectsResponse) {}
 }
 
@@ -157,17 +158,19 @@ message GetStoryUploadURLResponse {
   string presigned_url = 1;
   string object_key = 2;
   int64 max_file_size = 3;
+  map<string, string> required_headers = 4;
 }
 
 message ValidateStoryUploadRequest {
   string object_key = 1;
   string media_type = 2; // "image" | "video"
+  string account_id = 3;
 }
 
 message ValidateStoryUploadResponse {
   bool valid = 1;
   int64 actual_size = 2;
-  string error_code = 3; // "", "FILE_NOT_FOUND", "FILE_TOO_LARGE"
+  string error_code = 3; // "", "FILE_NOT_FOUND", "FILE_TOO_LARGE", "INVALID_OBJECT_KEY"
 }
 
 message FinalizeStoryImageRequest {
@@ -201,10 +204,22 @@ message ProcessStoryVideoResponse {
   string error_code = 9; // "", "FILE_NOT_FOUND", "FILE_TOO_LARGE", "VIDEO_TOO_LONG", "INVALID_MEDIA", "TRANSCODE_FAILED"
 }
 
+message EnqueueStoryVideoRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string raw_object_key = 3;
+}
+
+message EnqueueStoryVideoResponse {
+  bool accepted = 1;
+  int32 queue_depth = 2;
+}
+
 message DeleteStoryObjectsRequest {
   repeated string object_keys = 1;
 }
 
 message DeleteStoryObjectsResponse {
   int32 deleted_count = 1;
+  repeated string failed_keys = 2;
 }
