@@ -51,6 +51,7 @@ message Story {
   google.protobuf.Timestamp expires_at = 16;
   google.protobuf.Timestamp removed_by_admin_at = 17;
   string removed_reason = 18;
+  string media_cleanup_status = 19; // "" | "pending" | "cleaned"
 }
 
 message CreateStoryRequest {
