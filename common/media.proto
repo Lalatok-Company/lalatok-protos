@@ -15,6 +15,15 @@ service MediaService {
   rpc MarkVideoWatched(MarkVideoWatchedRequest) returns (MarkVideoWatchedResponse) {}
   // Daily count of abandoned uploads (still draft 24 hours after creation), for the admin dashboard
   rpc GetDraftUploadStats(GetDraftUploadStatsRequest) returns (GetDraftUploadStatsResponse) {}
+
+  // Story media (AWS S3 for images/thumbnails, Cloudflare R2 for videos + FFmpeg 720p transcoding)
+  rpc GetStoryUploadURL(GetStoryUploadURLRequest) returns (GetStoryUploadURLResponse) {}
+  rpc ValidateStoryUpload(ValidateStoryUploadRequest) returns (ValidateStoryUploadResponse) {}
+  rpc FinalizeStoryImage(FinalizeStoryImageRequest) returns (FinalizeStoryImageResponse) {}
+  rpc ProcessStoryVideo(ProcessStoryVideoRequest) returns (ProcessStoryVideoResponse) {}
+  rpc EnqueueStoryVideo(EnqueueStoryVideoRequest) returns (EnqueueStoryVideoResponse) {}
+  rpc GetStoryReadURLs(GetStoryReadURLsRequest) returns (GetStoryReadURLsResponse) {}
+  rpc DeleteStoryObjects(DeleteStoryObjectsRequest) returns (DeleteStoryObjectsResponse) {}
 }
 
 message UploadMediaRequest {
@@ -136,4 +145,91 @@ message DraftUploadDay {
 message GetDraftUploadStatsResponse {
   repeated DraftUploadDay days = 1;
   int64 total = 2;
+}
+
+message GetStoryUploadURLRequest {
+  string account_id = 1;
+  string media_type = 2;   // "image" | "video"
+  string content_type = 3; // e.g. "image/jpeg", "video/mp4"
+  int64 file_size = 4;     // bytes; image <= 10MB, video <= 50MB
+  int32 duration_sec = 5;  // required <= 15 for video
+}
+
+message GetStoryUploadURLResponse {
+  string presigned_url = 1;
+  string object_key = 2;
+  int64 max_file_size = 3;
+  map<string, string> required_headers = 4;
+}
+
+message ValidateStoryUploadRequest {
+  string object_key = 1;
+  string media_type = 2; // "image" | "video"
+  string account_id = 3;
+}
+
+message ValidateStoryUploadResponse {
+  bool valid = 1;
+  int64 actual_size = 2;
+  string error_code = 3; // "", "FILE_NOT_FOUND", "FILE_TOO_LARGE", "INVALID_OBJECT_KEY"
+}
+
+message FinalizeStoryImageRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string raw_object_key = 3;
+}
+
+message FinalizeStoryImageResponse {
+  string media_object_key = 1;
+  string media_url = 2;
+  int64 actual_size = 3;
+  string error_code = 4;
+}
+
+message ProcessStoryVideoRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string raw_object_key = 3;
+}
+
+message ProcessStoryVideoResponse {
+  bool success = 1;
+  string media_object_key = 2;
+  string media_url = 3;
+  string thumbnail_object_key = 4;
+  string thumbnail_url = 5;
+  int32 duration_sec = 6;
+  int32 width = 7;
+  int32 height = 8;
+  string error_code = 9; // "", "FILE_NOT_FOUND", "FILE_TOO_LARGE", "VIDEO_TOO_LONG", "INVALID_MEDIA", "TRANSCODE_FAILED"
+}
+
+message EnqueueStoryVideoRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string raw_object_key = 3;
+}
+
+message EnqueueStoryVideoResponse {
+  bool accepted = 1;
+  int32 queue_depth = 2;
+}
+
+message GetStoryReadURLsRequest {
+  repeated string object_keys = 1;
+  int32 ttl_seconds = 2; // optional; defaults to MediaService configured TTL
+}
+
+message GetStoryReadURLsResponse {
+  map<string, string> urls = 1; // object_key -> short-lived presigned GET URL
+}
+
+message DeleteStoryObjectsRequest {
+  repeated string object_keys = 1;
+}
+
+message DeleteStoryObjectsResponse {
+  int32 deleted_count = 1;
+  repeated string failed_keys = 2;
 }

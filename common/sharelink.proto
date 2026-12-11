@@ -29,6 +29,7 @@ enum ShareType {
   SHARE_TYPE_HANGOUT = 5;
   SHARE_TYPE_BADGES = 6;
   SHARE_TYPE_CAMPAIGN = 7;
+  SHARE_TYPE_STORY = 8;
 }
 
 message ShareLink {
