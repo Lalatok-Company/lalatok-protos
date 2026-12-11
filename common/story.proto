@@ -17,6 +17,7 @@ service StoryService {
   // Feed, Map/Explore flags & viewing
   rpc GetStoryFeed(GetStoryFeedRequest) returns (GetStoryFeedResponse);
   rpc GetActiveStoryFlagsByAccountIDs(GetActiveStoryFlagsByAccountIDsRequest) returns (GetActiveStoryFlagsByAccountIDsResponse);
+  rpc ListActiveStoryFlags(ListActiveStoryFlagsRequest) returns (GetActiveStoryFlagsByAccountIDsResponse);
   rpc GetUserActiveStories(GetUserActiveStoriesRequest) returns (GetUserActiveStoriesResponse);
 
   // Views & emoji reactions
@@ -152,6 +153,10 @@ message GetActiveStoryFlagsByAccountIDsRequest {
 
 message GetActiveStoryFlagsByAccountIDsResponse {
   map<string, ActiveStoryFlag> flags = 1;
+}
+
+message ListActiveStoryFlagsRequest {
+  string viewer_id = 1;
 }
 
 message GetUserActiveStoriesRequest {
