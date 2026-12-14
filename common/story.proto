@@ -19,6 +19,8 @@ service StoryService {
   rpc GetActiveStoryFlagsByAccountIDs(GetActiveStoryFlagsByAccountIDsRequest) returns (GetActiveStoryFlagsByAccountIDsResponse);
   rpc ListActiveStoryFlags(ListActiveStoryFlagsRequest) returns (GetActiveStoryFlagsByAccountIDsResponse);
   rpc GetUserActiveStories(GetUserActiveStoriesRequest) returns (GetUserActiveStoriesResponse);
+  rpc GetPlaceActiveStories(GetPlaceActiveStoriesRequest) returns (GetPlaceActiveStoriesResponse);
+  rpc ListUnseenFriendStoryDigests(ListUnseenFriendStoryDigestsRequest) returns (ListUnseenFriendStoryDigestsResponse);
 
   // Views & emoji reactions
   rpc MarkStoryViewed(MarkStoryViewedRequest) returns (MarkStoryViewedResponse);
@@ -54,6 +56,10 @@ message Story {
   google.protobuf.Timestamp removed_by_admin_at = 17;
   string removed_reason = 18;
   string media_cleanup_status = 19; // "" | "pending" | "cleaned"
+  string place_id = 20;             // optional tagged place UUID
+  string visibility = 21;           // "everyone" | "bffs"
+  string source = 22;               // "lala_now" | "place_photo"
+  string newsfeed_id = 23;          // optional linked place photo newsfeed UUID
 }
 
 message CheckStoryQuotaRequest {
@@ -77,6 +83,10 @@ message CreateStoryRequest {
   int32 duration_sec = 7;
   string overlays_json = 8;
   string status = 9; // "ready" for image, "processing" for video
+  string place_id = 10;
+  string visibility = 11; // "everyone" | "bffs" (default "everyone")
+  string source = 12;     // "lala_now" | "place_photo" (default "lala_now")
+  string newsfeed_id = 13;
 }
 
 message CreateStoryResponse {
@@ -166,6 +176,34 @@ message GetUserActiveStoriesRequest {
 
 message GetUserActiveStoriesResponse {
   repeated Story stories = 1;
+}
+
+message GetPlaceActiveStoriesRequest {
+  string place_id = 1;
+  string viewer_id = 2;
+  repeated string excluded_account_ids = 3;
+  int32 limit = 4;
+}
+
+message GetPlaceActiveStoriesResponse {
+  repeated Story stories = 1; // ordered created_at DESC (most recent first)
+}
+
+message ListUnseenFriendStoryDigestsRequest {
+  int32 limit = 1;
+}
+
+message UnseenFriendStoryDigest {
+  string recipient_id = 1;
+  int32 unseen_poster_count = 2;
+  string latest_poster_id = 3;
+  string latest_story_id = 4;
+  string latest_place_id = 5;
+  google.protobuf.Timestamp latest_created_at = 6;
+}
+
+message ListUnseenFriendStoryDigestsResponse {
+  repeated UnseenFriendStoryDigest digests = 1;
 }
 
 message MarkStoryViewedRequest {

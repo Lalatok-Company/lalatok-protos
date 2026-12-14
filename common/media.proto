@@ -20,6 +20,7 @@ service MediaService {
   rpc GetStoryUploadURL(GetStoryUploadURLRequest) returns (GetStoryUploadURLResponse) {}
   rpc ValidateStoryUpload(ValidateStoryUploadRequest) returns (ValidateStoryUploadResponse) {}
   rpc FinalizeStoryImage(FinalizeStoryImageRequest) returns (FinalizeStoryImageResponse) {}
+  rpc CopyMediaToStoryImage(CopyMediaToStoryImageRequest) returns (FinalizeStoryImageResponse) {}
   rpc ProcessStoryVideo(ProcessStoryVideoRequest) returns (ProcessStoryVideoResponse) {}
   rpc EnqueueStoryVideo(EnqueueStoryVideoRequest) returns (EnqueueStoryVideoResponse) {}
   rpc GetStoryReadURLs(GetStoryReadURLsRequest) returns (GetStoryReadURLsResponse) {}
@@ -187,10 +188,17 @@ message FinalizeStoryImageResponse {
   string error_code = 4;
 }
 
+message CopyMediaToStoryImageRequest {
+  string story_id = 1;
+  string account_id = 2;
+  string source_object_key = 3; // existing S3 key or full storage URL of regular photo
+}
+
 message ProcessStoryVideoRequest {
   string story_id = 1;
   string account_id = 2;
   string raw_object_key = 3;
+  bool mute_audio = 4;
 }
 
 message ProcessStoryVideoResponse {
@@ -209,6 +217,7 @@ message EnqueueStoryVideoRequest {
   string story_id = 1;
   string account_id = 2;
   string raw_object_key = 3;
+  bool mute_audio = 4;
 }
 
 message EnqueueStoryVideoResponse {
