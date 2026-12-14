@@ -158,6 +158,8 @@ message GetMyAccountRequest {
 message GetMyAccountResponse {
     string id = 1;
     string phone = 2;
+    repeated AccountSocial account_socials = 3;
+    repeated string providers = 4;
 }
 
 // Admin login request and response
