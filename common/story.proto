@@ -26,6 +26,7 @@ service StoryService {
   rpc MarkStoryViewed(MarkStoryViewedRequest) returns (MarkStoryViewedResponse);
   rpc GetStoryViewers(GetStoryViewersRequest) returns (GetStoryViewersResponse);
   rpc ReactToStory(ReactToStoryRequest) returns (ReactToStoryResponse);
+  rpc GetStoryLikers(GetStoryLikersRequest) returns (GetStoryLikersResponse);
 
   // 24h per-story auto-deletion cleanup
   rpc ClaimExpiredStories(ClaimExpiredStoriesRequest) returns (ClaimExpiredStoriesResponse);
@@ -60,6 +61,8 @@ message Story {
   string visibility = 21;           // "everyone" | "bffs"
   string source = 22;               // "lala_now" | "place_photo"
   string newsfeed_id = 23;          // optional linked place photo newsfeed UUID
+  int32 like_count = 24;            // accounts that reacted, the owner excluded
+  google.protobuf.Timestamp deleted_at = 25; // set only in the admin list: apps never receive a deleted story
 }
 
 message CheckStoryQuotaRequest {
@@ -191,6 +194,8 @@ message GetPlaceActiveStoriesResponse {
 
 message ListUnseenFriendStoryDigestsRequest {
   int32 limit = 1;
+  // Posters whose stories are left out of every digest (count and latest poster).
+  repeated string excluded_poster_ids = 2;
 }
 
 message UnseenFriendStoryDigest {
@@ -243,6 +248,26 @@ message ReactToStoryRequest {
 message ReactToStoryResponse {
   bool success = 1;
   string emoji = 2;
+  int32 like_count = 3;
+}
+
+// StoryLiker is one account that reacted to a story, with any emoji.
+message StoryLiker {
+  string account_id = 1;
+  string emoji = 2;
+  google.protobuf.Timestamp liked_at = 3;
+}
+
+message GetStoryLikersRequest {
+  string story_id = 1;
+  string owner_id = 2; // only the story owner may list likers
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message GetStoryLikersResponse {
+  repeated StoryLiker likers = 1;
+  int32 total = 2;
 }
 
 message ExpiredStoryItem {
@@ -273,6 +298,10 @@ message AdminListStoriesRequest {
   bool include_expired = 3;
   int32 page = 4;
   int32 limit = 5;
+  repeated string account_ids = 6; // any of these authors; combined with account_id when both are set
+  // live | processing | failed | expired | deleted | removed. Replaces
+  // include_expired when set.
+  string state = 7;
 }
 
 message AdminListStoriesResponse {
